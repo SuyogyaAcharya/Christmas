@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>25-Day Christmas Advent for Her</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#0f1724;
+      --accent:#d97706;
+      --soft:#f8fafc;
+      --glass: rgba(255,255,255,0.04);
+    }
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background: radial-gradient(ellipse at 10% 10%, rgba(255,255,255,0.02), transparent 10%), linear-gradient(180deg,#071022 0%, #0b1220 100%); color:var(--soft);} 
+    header{padding:28px 20px;text-align:center}
+    h1{margin:0;font-size:clamp(20px,3vw,34px);letter-spacing:0.6px}
+    p.lead{margin:8px auto 18px;color:#cbd5e1;max-width:720px}
+
+    .calendar{max-width:980px;margin:18px auto;padding:18px;display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+    .door{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;cursor:pointer;box-shadow:0 8px 30px rgba(2,6,23,0.6);background:linear-gradient(180deg,#123 0%, #08121a 60%);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.03);transition:transform .32s ease}
+    .door:active{transform:translateY(2px) scale(.998)}
+    .door .num{font-weight:700;font-size:1.6rem;color:var(--soft);text-shadow:0 2px 8px rgba(0,0,0,0.6)}
+
+    .ornament{position:absolute;left:12px;top:12px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffedd5,#ffd7a8);color:#2b1a00;font-weight:700;border:2px solid rgba(255,255,255,0.06);font-size:18px;}
+
+    .door.opened{transform:rotateX(12deg) translateY(4px);box-shadow:0 6px 18px rgba(0,0,0,0.5);opacity:0.98}
+
+    .overlay{position:absolute;inset:0;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.2));display:flex;align-items:flex-end;justify-content:center;padding:12px;backdrop-filter: blur(2px)}
+    .overlay small{font-size:0;}
+
+    footer{color:#94a3b8;text-align:center;padding:24px 10px}
+
+    .modal-backdrop{position:fixed;inset:0;background:linear-gradient(180deg, rgba(2,6,23,0.8), rgba(2,6,23,0.9));display:none;align-items:center;justify-content:center;padding:24px;z-index:1000}
+    .modal{width:min(940px,96%);max-height:88vh;background:linear-gradient(180deg,#071028 0%, #0a1420 100%);border-radius:12px;padding:18px;overflow:auto;box-shadow:0 20px 60px rgba(2,6,23,0.8);border:1px solid rgba(255,255,255,0.04)}
+    .modal header{display:flex;align-items:center;justify-content:space-between}
+    .modal h2{margin:0}
+    .close-btn{background:transparent;border:0;color:var(--soft);font-size:20px;cursor:pointer}
+    .modal .content{display:grid;grid-template-columns:1fr 380px;gap:14px;margin-top:12px}
+    .modal .content .text{padding:8px}
+    .gift{background:var(--glass);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+
+    @media (max-width:900px){
+      .modal .content{grid-template-columns:1fr}
+      .calendar{gap:10px}
+    }
+
+    .snow-canvas{position:fixed;pointer-events:none;inset:0;z-index:60}
+
+    .hint{font-size:13px;color:#cbd5e1;margin-top:8px}
+
+    .door .tick{position:absolute;right:10px;bottom:10px;background:rgba(16,185,129,0.12);color:#10b981;padding:6px 8px;border-radius:8px;font-weight:600;font-size:12px;border:1px solid rgba(16,185,129,0.08);display:none}
+    .door.opened .tick{display:block}
+  </style>
+</head>
+<body>
+  <canvas class="snow-canvas" aria-hidden="true"></canvas>
+  <header>
+    <h1>A 25 Day Christmas Advent Calendar! For You My Love ❤️</h1>
+    <p class="lead">Click a day to reveal a special surprise!</p>
+  </header>
+  <div style="text-align:center;margin-bottom:18px;">
+    <button id="resetBtn" style="padding:10px 18px;border-radius:8px;border:0;background:#d97706;color:white;cursor:pointer;font-weight:600;">Reset Opened Days</button>
+  </div>
+  <main>
+    <section class="calendar" id="calendar" aria-label="Advent Calendar">
+      <!-- doors inserted by JS -->
+    </section>
+  </main>
+
+  <!-- modal -->
+  <div class="modal-backdrop" id="backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document" aria-labelledby="modalTitle">
+      <header>
+        <h2 id="modalTitle">Day</h2>
+        <div>
+          <button class="close-btn" id="closeBtn" aria-label="Close">✕</button>
+        </div>
+      </header>
+
+      <div class="content" id="modalContent">
+        <div class="left">
+          <div class="text" id="modalText"></div>
+        </div>
+        <aside class="gift" id="asideBox">
+          <h3 id="asideTitle">Surprise</h3>
+          <div id="asideBody" style="margin-top:8px"></div>
+          <div style="margin-top:12px;text-align:center">
+            <button id="nextBtn" style="padding:8px 12px;border-radius:8px;border:0;background:linear-gradient(90deg,var(--accent),#ef4444);color:#111;font-weight:700;cursor:pointer">Open another day</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const days = [
+  {day:1, title:"Warm Welcome", song:"Michael Bublé – It’s Beginning to Look a Lot Like Christmas", link:"https://www.youtube.com/watch?v=QJ5DOWPGxwg", body:"HELLOOO! I made this for you, tis a little daily surprise until Christmas filled with Christmasy things! I love you!"},
+  {day:2, title:"Reason I Love You #1", song:"Dean Martin – Let It Snow! Let It Snow! Let It Snow!", link:"https://www.youtube.com/watch?v=Rnil5LyK_B0", body:"I love how special you are. You can do anything you put your mind to and are super inspriring."},
+  {day:3, title:"Cozy Hot Choccy", song:"Polar Express – Hot Chocolate", link:"https://www.youtube.com/watch?v=5vq704UcEPE", body:"Get yourself a hot choccy, a warm blankey, maybe a christmas movie and enjoy it, you deserve it :)"},
+  {day:4, title:"Shared Memory", song:"Taylor Swift – Christmas Tree Farm", link:"https://www.youtube.com/watch?v=mN3rDTAdM2o&list=RDmN3rDTAdM2o&start_radio=1", body:"Remember Christmas freshman year? We weren't together yet, but sharing our families traditions and snapping each other, getting all nervous. That was perfect."},
+  {day:5, title:"Movie Night Ticket", song:"Brenda Lee – Rockin’ Around the Christmas Tree", link:"https://www.youtube.com/watch?v=TFsZy9t-qDc&list=RDTFsZy9t-qDc&start_radio=1", body:"This is your ticket for movie night! When we have time, lets do a christmas movie datenight :)"},
+  {day:6, title:"Silly Game", song:"Bobby Helms – Jingle Bell Rock", link:"https://www.youtube.com/watch?v=nIhs1T7OcZg&list=RDnIhs1T7OcZg&start_radio=1", body:"Time for a little festive fun… Unscramble this word: 'TOMELEITS'. Hint: It relates to something that I siempre quiero hacer"},
+  {day:7, title:"Handwritten Note", song:"Frank Sinatra – Have Yourself a Merry Little Christmas", link:"https://www.youtube.com/watch?v=-tJtsKngXJU&list=RD-tJtsKngXJU&start_radio=1", body:"A little letter: I am grateful for your beautiful smile, your adventurousness and your laugh. You funny sometimes too lolol"},
+  {day:8, title:"Choose!", song:"José Feliciano – Feliz Navidad", link:"https://www.youtube.com/watch?v=N8NcQzMQN_U&list=RDN8NcQzMQN_U&start_radio=1", body:"Imagine this: you and me, a snowy evening, a blanket fort, hot chocolate, and one Christmas movie. Which movie should we watch first?"},
+  {day:9, title:"Mini Playlist", song:"Eartha Kitt – Santa Baby", link:"https://www.youtube.com/watch?v=HTCFi4l3nkY&list=RDHTCFi4l3nkY&start_radio=1", body:"Here are some songs that remind me of us but also some songs that I think fit us amazingly. Enjoy these songs that remind me of us: Ben Platt – Imagine, Bruno Mars – Just the Way You Are, Hozier – Movement, Jack Johnson – Banana Pancakes, and Jason Mraz – I’m Yours."},
+  {day:10, title:"Compliment", song:"Justin Bieber – Mistletoe", link:"https://www.youtube.com/watch?v=LUjn3RpkcKY&list=RDLUjn3RpkcKY&start_radio=1", body:"You are so beautiful and so gorgeous. I can spend years just staring at both your inner and outer beauty :)"},
+  {day:11, title:"Photo Memory", song:"Tony Bennett – Winter Wonderland", link:"https://www.youtube.com/watch?v=lD1fa8KJHdY&list=RDlD1fa8KJHdY&start_radio=1", body:"One of my favorite things about the holidays recently has been Snowport with you! Even if we can't do it this year, I will still hold the memories :)<br><img src='IMG_3185.jpeg' alt='Memory photo' style='max-width:100%; height:auto;'>"},
+  {day:12, title:"Digital Coupon", song:"Wham! – Last Christmas", link:"https://www.youtube.com/watch?v=E8gmARGvPlI&list=RDE8gmARGvPlI&start_radio=1", body:"Coupon: One cozy massage night ;). Redeemable next time I see you."},
+  {day:13, title:"Fun Game!", song:"Kelly Clarkson – Underneath the Tree", link:"https://www.youtube.com/watch?v=YfF10ow4YEo&list=RDYfF10ow4YEo&start_radio=1", body:"So this is a fun game I learned. Its like a guess the artist. You get 10 guesses and based on your last guess, you get hints. Solve it and then send it to me and I will do it too :) Link: https://spotle.io/"},
+  {day:14, title:"Winter Poem", song:"Britney Spears – My Only Wish (This Year)", link:"https://www.youtube.com/watch?v=S3PXCHgNqdI&list=RDS3PXCHgNqdI&start_radio=1", body:`<p>Headed home for Christmas cheer,<br>
+With your family, love so near.<br>
+To the happiest place, you'll go,<br>
+Where lights and laughter sweetly glow.<br>
+And in your heart, I’m always here,<br>
+Counting down the days till I’m near.</p>` },
+  {day:15, title:"Practicar", song:"Gene Autry – Rudolph the Red‑Nosed Reindeer", link:"https://www.youtube.com/watch?v=44bL90HP0Ys&list=RD44bL90HP0Ys&start_radio=1", body:"Quiero practicar mucho español contigo debajo del Mistletoe!"},
+  {day:16, title:"Christmas Quiz", song:"Frank Sinatra – Jingle Bells", link:"https://www.youtube.com/watch?v=hLf0-lro8X8&list=RDhLf0-lro8X8&start_radio=1", body:`
+I searched up and found a quick Christmas Quiz! I got 2/4 LOL. Good luck!
+
+1.  In the song "The Twelve Days of Christmas," what gift is given on the 7th day?  
+(A) Swans a-swimming  
+(B) Maids a-milking  
+(C) Gold rings  
+
+2.  In the movie "Elf," what is the first rule of The Code of Elves?  
+(A) Treat every day like Christmas  
+(B) Always smile  
+(C) Eat lots of candy  
+
+3. What is traditionally hidden inside a Christmas pudding in the UK?  
+(A) A coin  
+(B) A candy cane  
+(C) A bell  
+
+4. Which country started the tradition of putting up a Christmas tree?  
+(A) Germany  
+(B) Norway  
+(C) France
+`},
+  {day:17, title:"Cozy Challenge", song:"Idina Menzel & Michael Bublé – Baby It’s Cold Outside (its a classic but horrible LOL)", link:"https://www.youtube.com/watch?v=2suygUJeQrE&list=RD2suygUJeQrE&start_radio=1", body:"Send me a snap or selfie in your coziest outfit and I’ll send one back ;)"},
+  {day:18, title:"Naughty vs Nice", song:"Ariana Grande - Santa Tell Me", link:"https://www.youtube.com/watch?v=nlR0MkrRklg&list=RDnlR0MkrRklg&start_radio=1", body:`
+We both are nice ppl but can get a lil naughty.... Ask me these if you want to know the answers ;)  
+
+1. The thing I love the most about your body is…  
+2. The naughtiest thought I’ve had about you recently is…  
+3. One thing you do that drives me crazy (in a good way) is… 
+`},
+  {day:19, title:"Christmas Fortunes!", song:"Baby Its cold Outside - Better Version LOL", link:"https://www.youtube.com/watch?v=l1n6RhYvD8w&list=RDl1n6RhYvD8w&start_radio=1", body:`
+Crack open a Christmas fortune!  
+
+ “Someone thinks your smile is the best present under the tree.”  
+ “You + me + hot cocoa = the perfect winter formula.”  
+ “Someone is daydreaming about kissing you under the mistletoe… ”  
+
+`},
+  {day:20, title:"Reason I Love You #2", song:"Burl Ives – Holly Jolly Christmas", link:"https://www.youtube.com/watch?v=2uZnbzTG1jY&list=RD2uZnbzTG1jY&start_radio=1", body:"I love how I can totally be myself around you and you around me. Its a special feeling and connection that I would give everything for :)"},
+  {day:21, title:"Riddle", song:"The Ronettes – Sleigh Ride", link:"https://www.youtube.com/watch?v=DkXIJe8CaIc&list=RDDkXIJe8CaIc&start_radio=1", body:"Riddle: I'm a Christmas tradition you might know very well. With music and dancing, I'll make you come out of your shell. What am I?"},
+  {day:22, title:"A Wish for You", song:"Jackson 5 - Santa Claus is Coming to Town", link:"https://www.youtube.com/watch?v=HhiUOCo8LYQ&list=RDHhiUOCo8LYQ&start_radio=1", body:"My wish for you: I hope you have a wonderful holidays with the family! Keep being awesome, fun and adventurous and everything else will all work out :)"},
+  {day:23, title:"Christmas Eve Eve Surprise", song:"Andy Williams - Its the Most Wonderful Time of the Year", link:"https://www.youtube.com/watch?v=wcddNN9gwiw&list=RDwcddNN9gwiw&start_radio=1", body:"Wish I was with you right now. Please get yourself a hot choccy or a drink, on me :) Text me that you are doing so plz!!!!!!"},
+  {day:24, title:"Christmas Eve Letter", song:"You're a Mean One, Mr.Grinch", link:"https://www.youtube.com/watch?v=3Hj3U18FHgQ&list=RD3Hj3U18FHgQ&start_radio=1", body:"Its almost time! I hope you are having a wonderful holidays with the fam. I hope the vibes are good and you have been listening to some great christmas music. This year was insane, with school and graduation and you moving to work and now back home. I am so proud of you my love. You have handled and dealt with a lot and done so amazingly. You are so strong and so intelligent and I can't wait to see what comes next. But before that, there is one more day left. So enjoy this Christmas Eve and enjoy tomorrow because it really is the most wonderful time of the year :) "},
+  {day:25, title:"Christmas Day Finale", song:"ITS TIMEEEEEE", link:"https://www.youtube.com/watch?v=aAkMkVFwAoo&list=RDaAkMkVFwAoo&start_radio=1", body:"Merry Christmas my love! I hope you have the best Christmas! I wish I could be with you physically but I'm always in your heart :) To me, Christmas is about spending time with family and loved ones. Its about remembering the special moments with them. Even though we aren't physically together, just know that I am thinking about you. You have changed my life in so many ways and I am a much better, happier person with you. You lift me up and give me strength everyday. I said one time that you are my cheat code to life, I truly believe it. Thank you Sophia. I am so lucky to have somebody as special as you in my life and so lucky to share special days like this one with, even if it isn't in person. I hope you enjoyed this Christmas Advent Calendar, I had a lot of fun making it for you. I love you so so much and I will talk to you soon!!! Merry Christmas!!"}
+];
+
+    const calendar = document.getElementById('calendar');
+    const opened = new Set(JSON.parse(localStorage.getItem('openedDays')||'[]'));
+
+    function buildCalendar(){
+      calendar.innerHTML = '';
+      for(let i=1;i<=25;i++){
+        const dayData = days.find(d=>d.day===i) || {day:i,title:`Day ${i}`,link:'',body:''};
+        const el = document.createElement('button');
+        el.className = 'door';
+        el.setAttribute('aria-label', `Open day ${i}: ${dayData.title}`);
+        el.dataset.day = i;
+        if(opened.has(i)) el.classList.add('opened');
+
+        el.innerHTML = `
+          <div class="ornament">🎄</div>
+          <div class="num">December ${i}</div>
+          <div class="tick">Opened</div>
+        `;
+        el.addEventListener('click', ()=>openDay(i));
+        calendar.appendChild(el);
+      }
+    }
+
+    const backdrop = document.getElementById('backdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalText = document.getElementById('modalText');
+    const asideTitle = document.getElementById('asideTitle');
+    const asideBody = document.getElementById('asideBody');
+    const closeBtn = document.getElementById('closeBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    function openDay(n){
+      const d = days.find(x=>x.day===n) || {title:`Day ${n}`,link:'',body:''};
+      modalTitle.textContent = `Day ${n} — ${d.title}`;
+      modalText.innerHTML = `<p style="color:#e6f3ff;margin:0;">${d.body}</p>`;
+      asideTitle.textContent = d.title;
+      asideBody.innerHTML = `<p style="color:#e6f3ff;margin:0;">🎵 <a href="${d.link}" target="_blank" style="color:#ffd700;">${d.song}</a></p>`;
+
+      backdrop.style.display = 'flex';
+      backdrop.setAttribute('aria-hidden','false');
+
+      opened.add(n);
+      localStorage.setItem('openedDays', JSON.stringify(Array.from(opened)));
+      buildCalendar();
+    }
+
+    function closeModal(){
+      backdrop.style.display = 'none';
+      backdrop.setAttribute('aria-hidden','true');
+    }
+
+    closeBtn.addEventListener('click', closeModal);
+    backdrop.addEventListener('click', (e)=>{ if(e.target===backdrop) closeModal(); });
+    nextBtn.addEventListener('click', ()=>{
+      for(let i=1;i<=25;i++) if(!opened.has(i)) { openDay(i); return; }
+      closeModal();
+    });
+
+    buildCalendar();
+
+    const resetBtn = document.getElementById('resetBtn');
+    resetBtn.addEventListener('click', () => {
+      localStorage.removeItem('openedDays');
+      opened.clear();
+      buildCalendar();
+    });
+
+    // --- Snow effect ---
+    const canvas = document.querySelector('.snow-canvas');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+    const flakes = [];
+    const flakeCount = 120;
+    for(let i=0;i<flakeCount;i++){
+      flakes.push({x:Math.random()*W, y:Math.random()*H, r:Math.random()*3+1, d:Math.random()*1.5+0.2});
+    }
+
+    window.addEventListener('resize',()=>{ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; });
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
+      for(let f of flakes){
+        ctx.moveTo(f.x,f.y);
+        ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+      }
+      ctx.fill();
+      update();
+      requestAnimationFrame(draw);
+    }
+
+    let angle=0;
+    function update(){
+      angle+=0.01;
+      for(let f of flakes){
+        f.y += Math.cos(angle+f.d)+1+f.r/2;
+        f.x += Math.sin(angle)*2;
+        if(f.y>H){ f.y=-5; f.x=Math.random()*W; }
+      }
+    }
+    draw();
+  </script>
+</body>
+</html>
